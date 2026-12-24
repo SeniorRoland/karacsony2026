@@ -187,7 +187,8 @@ function gable(w, rise, uvScale = 0.4) {
   return g;
 }
 
-export function createVillage(scene) {
+export async function createVillage(scene, stage) {
+  await stage(8, 'Felépülnek a házak…');
   const R = rng(2412), group = new THREE.Group(); scene.add(group);
   const B = { plaster: new Bucket(), wood: new Bucket(), brick: new Bucket(), trim: new Bucket(), snow: new Bucket(), window: new Bucket(), ice: new Bucket() };
   const lights = [], ao = [], paths = [], bulbs = [], chimneys = [], houses = [], blocked = [];
@@ -303,6 +304,7 @@ export function createVillage(scene) {
     }
   }
 
+  await stage(20, 'Kinyit a karácsonyi vásár…');
   /* ---- Templom ---- */
   {
     const x = -34, z = 32, y0 = groundHeight(x, z) + 0.2, ry = Math.atan2(-x, -z) , M = mat(x, y0, z, 0, ry, 0);
@@ -379,6 +381,7 @@ export function createVillage(scene) {
     }
   }
 
+  await stage(28, 'Kigyúlnak az utcai lámpák…');
   /* ---- Fény- és úttérkép ---- */
   const S = 2048, px = (v) => ((v + L) / (2 * L)) * S, k = S / (2 * L);
   shared.uNoise.value = texNoise();
@@ -399,6 +402,7 @@ export function createVillage(scene) {
     for (const a of ao) { g.save(); g.translate(px(a.x), px(a.z)); g.rotate(-a.ry); g.fillStyle = 'rgb(255,110,255)'; g.fillRect((-a.w / 2) * k, (-a.d / 2) * k, a.w * k, a.d * k); g.restore(); }
   }, { srgb: false, repeat: false });
 
+  await stage(36, 'Hó borítja be a völgyet…');
   /* ---- Talaj: a középpontban sűrű, kifelé ritkuló körháló ---- */
   {
     const nr = 250, na = 420, pos = [0, groundHeight(0, 0), 0], idx = [];
@@ -418,6 +422,7 @@ export function createVillage(scene) {
   wm.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb; diffuseColor.rgb *= .12;'); };
   group.add(B.window.mesh(wm, { cast: false }));
 
+  await stage(48, 'Megnőnek a fenyők…');
   /* ---- Fenyők: ágkártyákból épített koronák ---- */
   const spruce = (whorls, per, seed) => {
     const r = rng(seed), b = new Bucket(), h = 1;
