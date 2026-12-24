@@ -16,6 +16,26 @@ export function createGift(i = 0, size = 0.42) {
   return g;
 }
 
+/** Szövegből átlátszósági és domborulati térkép: a betűk széle legömbölyített, mint egy aranyrúdé. */
+function embossedText(text) {
+  const W = 1536, H = 384, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.font = 'italic bold 285px "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif'; x.textAlign = 'center'; x.lineJoin = 'round';
+  const k = Math.min(1, (W - 70) / x.measureText(text).width); x.translate(W / 2, 268); x.scale(k, k); x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = 9; x.strokeText(text, 0, 0); x.fillText(text, 0, 0);
+  const src = x.getImageData(0, 0, W, H).data, D = new Float32Array(W * H), R = 21;
+  for (let i = 0; i < D.length; i++) D[i] = src[i * 4] > 127 ? 1e4 : 0;
+  const pass = (from, to, st, q) => { for (let i = from; i !== to; i += st) if (D[i]) D[i] = Math.min(D[i], D[i - q] + 1, D[i - q * W] + 1, D[i - q * W - q] + 1.414, D[i - q * W + q] + 1.414); };
+  pass(W + 1, W * H - W - 1, 1, 1); pass(W * H - W - 2, W, -1, -1);
+  let h = D.map((d) => { const t = 1 - Math.min(d / R, 1); return Math.sqrt(1 - t * t) * R; });
+  for (let n = 0; n < 3; n++) { const o = h; h = new Float32Array(o.length); for (let i = W + 1; i < o.length - W - 1; i++) h[i] = (o[i] * 4 + (o[i - 1] + o[i + 1] + o[i - W] + o[i + W]) * 2 + o[i - W - 1] + o[i - W + 1] + o[i + W - 1] + o[i + W + 1]) / 16; }
+  const normal = canvasTexture(W, H, (g) => {
+    const im = g.createImageData(W, H);
+    for (let i = 0; i < h.length; i++) { const inner = i > W && i < h.length - W, nx = inner ? (h[i - 1] - h[i + 1]) / 2 : 0, ny = inner ? (h[i + W] - h[i - W]) / 2 : 0, l = Math.hypot(nx, ny, 1); im.data.set([(nx / l) * 127 + 128, (ny / l) * 127 + 128, (1 / l) * 127 + 128, 255], i * 4); }
+    g.putImageData(im, 0, 0);
+  }, { srgb: false, repeat: false });
+  const alpha = new THREE.CanvasTexture(c); alpha.anisotropy = 8;
+  return { alpha, normal };
+}
+
 /* ---------- Télapó ---------- */
 function createSanta() {
   const g = new THREE.Group(), RED = [0.42, 0.012, 0.014], WH = [0.86, 0.85, 0.83], SK = [0.62, 0.32, 0.22];
@@ -115,19 +135,17 @@ export function createSleigh() {
   }
   for (const p of [hp[0], hp[N]]) add(tube([V(-flare(p.y), p.y, p.z), V(0, p.y + 0.07, p.z), V(flare(p.y), p.y, p.z)], 0.034, 24, 10), gold);
   for (const z of [-0.8, 0.7]) add(tube([V(-0.62, 0.3, z), V(0.62, 0.3, z)], 0.017, 4, 7), gold);
-  { // Aranybetűs felirat, amely a hátfal ívét követi
-    const W = 1024, H = 256, tex = canvasTexture(W, H, (g) => {
-      g.font = `italic bold 190px "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
-      const k = Math.min(1, (W - 50) / g.measureText(SLEIGH_NAME).width); g.translate(W / 2, 178); g.scale(k, k);
-      g.strokeStyle = '#3a0506'; g.lineWidth = 20; g.strokeText(SLEIGH_NAME, 0, 0); g.fillStyle = '#ffd27a'; g.fillText(SLEIGH_NAME, 0, 0);
-    }, { repeat: false });
-    const g = new THREE.PlaneGeometry(1.24, 0.31, 24, 8), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i) + 1.33, x = -p.getX(i), u = x / flare(y); let j = 0; while (j < N - 1 && hp[j + 1].y > y) j++; // hátulról nézve balról jobbra olvasható
-      const t = (hp[j].y - y) / (hp[j].y - hp[j + 1].y); p.setXYZ(i, x, y, hp[j].z + (hp[j + 1].z - hp[j].z) * t - 0.05 * (1 - u * u) - 0.066); // a külső lemez 4 cm vastag
-    }
+  { // Domború aranyfelirat és inda a hátfalon, a csigadíszekkel azonos anyagból
+    const backZ = (x, y) => { let j = 0; while (j < N - 1 && hp[j + 1].y > y) j++; const t = (hp[j].y - y) / (hp[j].y - hp[j + 1].y), u = x / flare(y); return hp[j].z + (hp[j + 1].z - hp[j].z) * t - 0.05 * (1 - u * u) - 0.066; }; // a külső lemez 4 cm vastag
+    const { alpha, normal } = embossedText(SLEIGH_NAME), g = new THREE.PlaneGeometry(1.28, 0.32, 24, 8), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = -p.getX(i), y = p.getY(i) + 1.375; p.setXYZ(i, x, y, backZ(x, y)); } // hátulról nézve balról jobbra olvasható
     g.computeVertexNormals();
-    add(g, new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.05, metalness: 0.35, roughness: 0.35, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.45, polygonOffset: true, polygonOffsetFactor: -2 })).castShadow = false;
+    const m = gold.clone(); Object.assign(m, { alphaMap: alpha, normalMap: normal, transparent: true, alphaTest: 0.3, emissive: new THREE.Color(0xff9a24), emissiveIntensity: 0.28, polygonOffset: true, polygonOffsetFactor: -2 }); add(g, m).castShadow = false;
+    for (const s of [1, -1]) {
+      const pts = []; for (let i = 0; i <= 8; i++) { const x = (i / 8) * 0.63; pts.push(V(s * x, 1.212 - 0.022 * Math.sin((i / 8) * Math.PI), 0)); }
+      pts.push(...spiral(0.63, 1.257, 0, 0.045, 1.2, 1, -Math.PI / 2, 'z').slice(1).map((q) => V(s * q.x, q.y, 0)));
+      add(tube(pts.map((q) => V(q.x, q.y, backZ(q.x, q.y) - 0.004)), (t) => 0.013 * (1 - t * 0.5), 70, 7), gold);
+    }
   }
   // Ülés
   const cushion = new THREE.MeshPhysicalMaterial({ color: 0x4a0a10, roughness: 0.85, sheen: 1, sheenColor: new THREE.Color(0.7, 0.15, 0.15) });
