@@ -4,6 +4,7 @@ import { meshSDF, cap, ell, strap, addFur } from './sdf.js';
 import { tube, Bucket, mat, noise2, rng, canvasTexture } from './util.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const SLEIGH_NAME = 'Rolcsi apó';
 const GIFT_COLORS = [[0x9e1018, 0xf3c14b], [0x0f5a35, 0xe9e4d8], [0x173f8a, 0xf1c659], [0xe8e0d2, 0xb01620], [0x5b2075, 0xf1c659]];
 
 export function createGift(i = 0, size = 0.42) {
@@ -13,6 +14,26 @@ export function createGift(i = 0, size = 0.42) {
   add(new RoundedBoxGeometry(w, h, d, 3, 0.02), box); add(new RoundedBoxGeometry(w * 0.16, h + 0.012, d + 0.012, 2, 0.006), rib); add(new RoundedBoxGeometry(w + 0.012, h + 0.012, d * 0.16, 2, 0.006), rib);
   for (const s of [1, -1]) { const t = add(new THREE.TorusGeometry(w * 0.15, w * 0.045, 8, 20), rib); t.scale.set(1.3, 0.8, 1.6); t.position.set(s * w * 0.17, h / 2 + w * 0.09, 0); t.rotation.z = s * 0.5; }
   return g;
+}
+
+/** Szövegből átlátszósági és domborulati térkép: a betűk széle legömbölyített, mint egy aranyrúdé. */
+function embossedText(text) {
+  const W = 1536, H = 384, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.font = 'italic bold 285px "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif'; x.textAlign = 'center'; x.lineJoin = 'round';
+  const k = Math.min(1, (W - 70) / x.measureText(text).width); x.translate(W / 2, 268); x.scale(k, k); x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = 9; x.strokeText(text, 0, 0); x.fillText(text, 0, 0);
+  const src = x.getImageData(0, 0, W, H).data, D = new Float32Array(W * H), R = 21;
+  for (let i = 0; i < D.length; i++) D[i] = src[i * 4] > 127 ? 1e4 : 0;
+  const pass = (from, to, st, q) => { for (let i = from; i !== to; i += st) if (D[i]) D[i] = Math.min(D[i], D[i - q] + 1, D[i - q * W] + 1, D[i - q * W - q] + 1.414, D[i - q * W + q] + 1.414); };
+  pass(W + 1, W * H - W - 1, 1, 1); pass(W * H - W - 2, W, -1, -1);
+  let h = D.map((d) => { const t = 1 - Math.min(d / R, 1); return Math.sqrt(1 - t * t) * R; });
+  for (let n = 0; n < 3; n++) { const o = h; h = new Float32Array(o.length); for (let i = W + 1; i < o.length - W - 1; i++) h[i] = (o[i] * 4 + (o[i - 1] + o[i + 1] + o[i - W] + o[i + W]) * 2 + o[i - W - 1] + o[i - W + 1] + o[i + W - 1] + o[i + W + 1]) / 16; }
+  const normal = canvasTexture(W, H, (g) => {
+    const im = g.createImageData(W, H);
+    for (let i = 0; i < h.length; i++) { const inner = i > W && i < h.length - W, nx = inner ? (h[i - 1] - h[i + 1]) / 2 : 0, ny = inner ? (h[i + W] - h[i - W]) / 2 : 0, l = Math.hypot(nx, ny, 1); im.data.set([(nx / l) * 127 + 128, (ny / l) * 127 + 128, (1 / l) * 127 + 128, 255], i * 4); }
+    g.putImageData(im, 0, 0);
+  }, { srgb: false, repeat: false });
+  const alpha = new THREE.CanvasTexture(c); alpha.anisotropy = 8;
+  return { alpha, normal };
 }
 
 /* ---------- Télapó ---------- */
@@ -110,10 +131,22 @@ export function createSleigh() {
     add(tube([V(s * 0.62, 0.1, -1.5), V(s * 0.62, 0.07, -0.9), V(s * 0.62, 0.07, 0.6), V(s * 0.62, 0.1, 1.3), V(s * 0.62, 0.3, 1.8), V(s * 0.62, 0.62, 1.95), V(s * 0.62, 0.84, 1.78), V(s * 0.62, 0.78, 1.6), V(s * 0.62, 0.68, 1.68)], (t) => 0.032 * (1 - Math.max(0, t - 0.8) * 1.6), 110, 9), gold);
     for (const z of [-0.8, -0.05, 0.7]) { add(tube([V(s * 0.6, 0.5, z), V(s * 0.72, 0.34, z + 0.06), V(s * 0.62, 0.08, z)], 0.02, 16, 7), gold); add(tube([V(s * 0.6, 0.47, z + 0.1), V(s * 0.6, 0.25, z + 0.2), V(s * 0.62, 0.08, z + 0.34)], 0.013, 12, 6), gold); }
     // díszek a hátfalon – ez látszik legtöbbször a kamerából
-    for (const [cx, cy, r, d, a] of [[0.3, 1.0, 0.16, 1, Math.PI], [0.52, 0.78, 0.09, -1, Math.PI], [0.28, 1.36, 0.1, -1, Math.PI]]) { const zb = -1.17 - (cy - 1) * 0.32; add(tube(spiral(0, cy, 0, r, 1.35, d, a, 'z').map((p) => V(s * (cx + p.x), p.y, zb - (p.y - cy) * 0.35 - 0.05)), (t) => 0.015 * (1 - t * 0.5), 44, 6), gold); }
+    for (const [cx, cy, r, d, a] of [[0.3, 1.0, 0.16, 1, Math.PI], [0.52, 0.78, 0.09, -1, Math.PI]]) { const zb = -1.17 - (cy - 1) * 0.32; add(tube(spiral(0, cy, 0, r, 1.35, d, a, 'z').map((p) => V(s * (cx + p.x), p.y, zb - (p.y - cy) * 0.35 - 0.05)), (t) => 0.015 * (1 - t * 0.5), 44, 6), gold); }
   }
   for (const p of [hp[0], hp[N]]) add(tube([V(-flare(p.y), p.y, p.z), V(0, p.y + 0.07, p.z), V(flare(p.y), p.y, p.z)], 0.034, 24, 10), gold);
   for (const z of [-0.8, 0.7]) add(tube([V(-0.62, 0.3, z), V(0.62, 0.3, z)], 0.017, 4, 7), gold);
+  { // Domború aranyfelirat és inda a hátfalon, a csigadíszekkel azonos anyagból
+    const backZ = (x, y) => { let j = 0; while (j < N - 1 && hp[j + 1].y > y) j++; const t = (hp[j].y - y) / (hp[j].y - hp[j + 1].y), u = x / flare(y); return hp[j].z + (hp[j + 1].z - hp[j].z) * t - 0.05 * (1 - u * u) - 0.066; }; // a külső lemez 4 cm vastag
+    const { alpha, normal } = embossedText(SLEIGH_NAME), g = new THREE.PlaneGeometry(1.28, 0.32, 24, 8), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = -p.getX(i), y = p.getY(i) + 1.375; p.setXYZ(i, x, y, backZ(x, y)); } // hátulról nézve balról jobbra olvasható
+    g.computeVertexNormals();
+    const m = gold.clone(); Object.assign(m, { alphaMap: alpha, normalMap: normal, transparent: true, alphaTest: 0.3, emissive: new THREE.Color(0xff9a24), emissiveIntensity: 0.28, polygonOffset: true, polygonOffsetFactor: -2 }); add(g, m).castShadow = false;
+    for (const s of [1, -1]) {
+      const pts = []; for (let i = 0; i <= 8; i++) { const x = (i / 8) * 0.63; pts.push(V(s * x, 1.212 - 0.022 * Math.sin((i / 8) * Math.PI), 0)); }
+      pts.push(...spiral(0.63, 1.257, 0, 0.045, 1.2, 1, -Math.PI / 2, 'z').slice(1).map((q) => V(s * q.x, q.y, 0)));
+      add(tube(pts.map((q) => V(q.x, q.y, backZ(q.x, q.y) - 0.004)), (t) => 0.013 * (1 - t * 0.5), 70, 7), gold);
+    }
+  }
   // Ülés
   const cushion = new THREE.MeshPhysicalMaterial({ color: 0x4a0a10, roughness: 0.85, sheen: 1, sheenColor: new THREE.Color(0.7, 0.15, 0.15) });
   for (const s of [-0.62, 0, 0.62]) { const a = add(new RoundedBoxGeometry(0.4, 0.2, 0.52, 4, 0.08), cushion); a.position.set(s * 0.66, 0.78, 0.0); const b = add(new RoundedBoxGeometry(0.4, 0.42, 0.14, 4, 0.06), cushion); b.position.set(s * 0.66, 1.03, -0.3); b.rotation.x = -0.16; }

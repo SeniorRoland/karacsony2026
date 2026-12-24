@@ -9,10 +9,13 @@ import { createVillage, groundHeight } from './village.js';
 import { createReindeer } from './reindeer.js';
 import { createSleigh, createReins, createGift } from './sleigh.js';
 import { createAudio } from './audio.js';
+import { stage, finishLoading } from './loader.js';
 import { clamp, damp, lerp, smooth, wrapAngle } from './util.js';
 
 const $ = (id) => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+await stage(3, 'Leszáll az este…');
 
 /* ---------- Megjelenítő ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -66,12 +69,14 @@ const heroMoon = new THREE.DirectionalLight(0xb4ccff, 1.7); hero.add(heroMoon, h
 Object.assign(heroMoon.shadow.camera, { left: -4.6, right: 4.6, top: 4.6, bottom: -4.6, near: 1, far: 40 });
 scene.add(new THREE.HemisphereLight(0x6f92d6, 0x39435f, 0.75));
 const townGlow = new THREE.HemisphereLight(0x32486f, 0xff9a4a, 0.32); hero.add(townGlow);
-const village = createVillage(scene);
+const village = await createVillage(scene, stage);
 const snowfall = createSnowfall(); hero.add(snowfall);
 
 /* ---------- Fogat ---------- */
 const flyer = new THREE.Group(); flyer.rotation.order = 'YXZ'; hero.add(flyer);
+await stage(62, 'Fényesítjük a szánt…');
 const sleigh = createSleigh(); flyer.add(sleigh.root);
+await stage(74, 'Rudolf és társa bemelegít…');
 const rudolf = createReindeer({ rudolf: true }), mate = createReindeer();
 const team = new THREE.Group(); team.position.z = 1.6; flyer.add(team); team.add(rudolf.root, mate.root);
 rudolf.root.position.set(-0.68, 0.05, 1.85); mate.root.position.set(0.68, 0.05, 1.8); mate.root.scale.setScalar(0.97);
@@ -253,7 +258,13 @@ function loop(now) {
   acc += raw; frames++;
   if (acc > 1.2 && frames >= 4) { const ms = (acc / frames) * 1000; acc = frames = 0; if (warm++ > 0 && ms > 27) { setLevel(level + (ms > 70 ? 2 : 1)); if (level >= 3) $('slow').hidden = false; } }
 }
-setLevel(0); newGoals(); setBeams(); beams.visible = false; step(0.016); render();
-$('go').disabled = false; $('go').textContent = 'Indulás';
-renderer.setAnimationLoop(loop);
+await stage(86, 'Meggyújtjuk a fényeket…');
+setLevel(0); newGoals(); setBeams(); step(0.016);
+// Az árnyalók a háttérben készülnek el, így közben sem fagy le az oldal
+renderer.setRenderTarget(composer.renderTarget1);
+const ready = [renderer.compileAsync(scene, camera), renderer.compileAsync(hero, camera)];
+renderer.setRenderTarget(null); await Promise.all(ready);
+await stage(95); beams.visible = false; render();
+last = performance.now(); renderer.setAnimationLoop(loop);
 if (import.meta.env.DEV || location.hash === "#debug") window.__game = { THREE, st, cam, camera, scene, hero, composer, renderer, step, render, begin, drop, goals: () => goals, village, moon, bloom, get level() { return level; }, setLevel, stop: () => renderer.setAnimationLoop(null), play: () => renderer.setAnimationLoop(loop) };
+await finishLoading();
