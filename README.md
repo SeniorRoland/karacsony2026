@@ -14,13 +14,14 @@ Forrás: `src/main.js` (repülés, kamera, játékmenet, minőségi szintek), `s
 
 ## Fejlesztés és kiadás
 
-Minden fejlesztés a `develop` ágra kerül először. Az oldalra csak a `main` ágon lévő, `vX.X.X` formátumú tag tesz ki új verziót:
+Minden fejlesztés a `develop` ágra kerül először. Az oldalra csak a `main` ágon lévő, `vX.X.X` formátumú tag tesz ki új verziót.
+A `main` védett: csak pull requesttel frissülhet, közvetlenül nem lehet rá feltölteni.
 
 ```
+gh pr create --base main --head develop --title "v1.2.3" --body ""
+gh pr merge develop --merge
 git switch main
 git pull
-git merge --ff-only develop
-git push origin main
 git tag -a v1.2.3 -m "v1.2.3"
 git push origin v1.2.3
 git switch develop
