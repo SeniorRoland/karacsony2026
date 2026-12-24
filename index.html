@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 256 256%22%3E%3Cdefs%3E%3ClinearGradient id=%22n%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%230c1a45%22/%3E%3Cstop offset=%221%22 stop-color=%22%233a5fa8%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22g%22%3E%3Cstop offset=%220%22 stop-color=%22%23ff4a30%22 stop-opacity=%22.85%22/%3E%3Cstop offset=%221%22 stop-color=%22%23ff2010%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3CradialGradient id=%22r%22 cx=%22.36%22 cy=%22.3%22 r=%22.75%22%3E%3Cstop offset=%220%22 stop-color=%22%23ff9a85%22/%3E%3Cstop offset=%22.35%22 stop-color=%22%23f5261a%22/%3E%3Cstop offset=%221%22 stop-color=%22%23a30b0b%22/%3E%3C/radialGradient%3E%3CclipPath id=%22c%22%3E%3Crect width=%22256%22 height=%22256%22 rx=%2256%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path=%22url(%23c)%22%3E%3Crect width=%22256%22 height=%22256%22 fill=%22url(%23n)%22/%3E%3Cpath d=%22M0 214Q64 186 128 206T256 200V256H0Z%22 fill=%22%23e6eefb%22/%3E%3Cg fill=%22none%22 stroke=%22%23e9c48c%22 stroke-width=%2213%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M104 98C92 74 62 70 50 28M74 66C58 66 40 62 28 46M88 78C92 60 90 44 84 30%22/%3E%3Cpath d=%22M152 98C164 74 194 70 206 28M182 66C198 66 216 62 228 46M168 78C164 60 166 44 172 30%22/%3E%3C/g%3E%3Cpath d=%22M84 116C62 96 40 98 28 108C38 130 62 138 86 134ZM172 116C194 96 216 98 228 108C218 130 194 138 170 134Z%22 fill=%22%236e4023%22/%3E%3Cpath d=%22M128 84C94 84 76 108 80 140C83 166 90 222 128 222S173 166 176 140C180 108 162 84 128 84Z%22 fill=%22%238d5530%22/%3E%3Cellipse cx=%22128%22 cy=%22188%22 rx=%2235%22 ry=%2234%22 fill=%22%23d9b48a%22/%3E%3Cg fill=%22%23170b06%22%3E%3Cellipse cx=%22104%22 cy=%22132%22 rx=%229%22 ry=%2212%22/%3E%3Cellipse cx=%22152%22 cy=%22132%22 rx=%229%22 ry=%2212%22/%3E%3C/g%3E%3Cg fill=%22%23fff%22%3E%3Ccircle cx=%22107%22 cy=%22127%22 r=%223.5%22/%3E%3Ccircle cx=%22155%22 cy=%22127%22 r=%223.5%22/%3E%3C/g%3E%3Ccircle cx=%22128%22 cy=%22178%22 r=%2268%22 fill=%22url(%23g)%22/%3E%3Ccircle cx=%22128%22 cy=%22178%22 r=%2229%22 fill=%22url(%23r)%22/%3E%3C/g%3E%3C/svg%3E">
+<title>Szenteste a falu felett</title>
+<meta name="claude:search" content="Böngészős 3D karácsonyi repülős játék magyarul. A Télapó szánját két rénszarvas, köztük Rudolf húzza egy havas esti falu felett, a kamera hátulról követi. A játékos kormányoz, és ajándékokat dob a megjelölt házak kéményébe. Christmas sleigh flying game.">
+<style>
+  :root { --ink:#f3ead8; --gold:#f2c468; --red:#b3161b; --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; overflow:hidden; background:#070c1a; color:var(--ink); font-family:var(--serif); -webkit-user-select:none; user-select:none; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  [hidden] { display:none !important; }
+  #menu { position:fixed; inset:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; gap:18px; padding:clamp(20px,5vw,64px); background:linear-gradient(to top,rgba(4,8,20,.82),rgba(4,8,20,.25) 48%,transparent 75%); transition:opacity .8s; }
+  #menu.off { opacity:0; pointer-events:none; }
+  h1 { font-weight:400; font-size:clamp(38px,6.4vw,84px); line-height:1; letter-spacing:-.015em; text-wrap:balance; }
+  #menu p { max-width:52ch; font-size:clamp(16px,1.5vw,19px); line-height:1.5; color:#dcd6cb; }
+  button { font:inherit; color:inherit; border:0; cursor:pointer; }
+  button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+  #go { background:var(--red); font-size:21px; padding:13px 34px 15px; border-radius:4px; box-shadow:0 6px 30px rgba(179,22,27,.45); }
+  #go:hover { background:#cc1f24; } #go:disabled { background:#3a3f52; box-shadow:none; cursor:default; }
+  .keys { display:flex; flex-wrap:wrap; gap:8px 26px; font-size:15px; color:#cfcabf; }
+  kbd { font:600 13px/1 ui-sans-serif,system-ui,sans-serif; padding:4px 7px; margin-right:3px; border:1px solid rgba(243,234,216,.4); border-radius:4px; }
+  #hud { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity 1s; text-shadow:0 1px 8px rgba(0,0,0,.7); }
+  #hud.on { opacity:1; }
+  #score { position:absolute; top:max(20px,env(safe-area-inset-top)); left:26px; font-size:18px; }
+  #score b { font-weight:400; font-size:42px; line-height:1; color:var(--gold); font-variant-numeric:tabular-nums; margin-right:6px; }
+  #nav { position:absolute; top:24px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:10px; font-size:17px; font-variant-numeric:tabular-nums; }
+  #arrow { width:26px; height:26px; }
+  #info { position:absolute; top:26px; right:26px; text-align:right; font-size:16px; line-height:1.5; font-variant-numeric:tabular-nums; }
+  #msg { position:absolute; top:96px; width:100%; padding:0 20px; text-align:center; font-size:clamp(20px,2.6vw,30px); opacity:0; transition:opacity .5s; }
+  #msg.on { opacity:1; }
+  #slow { position:absolute; left:26px; bottom:22px; max-width:44ch; font-size:15px; line-height:1.45; color:#dcd6cb; }
+  #drop { position:absolute; right:26px; bottom:max(30px,env(safe-area-inset-bottom)); width:96px; height:96px; border-radius:50%; background:rgba(179,22,27,.85); pointer-events:auto; font-size:17px; display:none; touch-action:none; }
+  @media (pointer:coarse) { #drop { display:block; } .desk, #slow { display:none; } #info { display:none; } #nav { left:auto; right:26px; transform:none; } }
+  @media (pointer:fine) { .mob { display:none; } }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="score"><b id="n">0</b><span id="of"></span></div>
+  <div id="nav"><svg id="arrow" viewBox="0 0 24 24"><path d="M12 2l7 19-7-5-7 5z" fill="#f2c468"/></svg><span id="dist"></span></div>
+  <div id="info"></div>
+  <div id="msg" role="status"></div>
+  <div id="slow" hidden>A böngésző lassú videokártyát használ, ezért egyszerűbb a kép. Szebb és simább lesz, ha a Windows Gépház Képernyő, Grafika részén a böngészőnek „Nagy teljesítmény” beállítást adsz.</div>
+  <button id="drop">Ajándék</button>
+</div>
+<div id="menu">
+  <h1 id="title">Boldog, békés Karácsonyt!</h1>
+  <p id="lead">A szán magától köröz a havas házak fölött. Vedd át a gyeplőt, és dobj ajándékot minden házra, amely fölött arany fénysugár ragyog.</p>
+  <div class="keys desk"><span><kbd>←</kbd><kbd>→</kbd> kanyar</span><span><kbd>↑</kbd><kbd>↓</kbd> emelkedés, süllyedés</span><span><kbd>Szóköz</kbd> ajándék</span><span><kbd>Shift</kbd> vágta</span><span><kbd>C</kbd> magától köröz</span><span><kbd>M</kbd> hang</span><span>egér húzása: körülnézés</span></div>
+  <div class="keys mob"><span>Húzd az ujjad a képernyőn a kormányzáshoz</span></div>
+  <button id="go" disabled>Készül a szán…</button>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
